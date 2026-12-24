@@ -158,6 +158,13 @@ export default function AndroidPreview() {
   const [deviceIdMode, setDeviceIdMode] = useState<DeviceIdMode>('known');
   const [copiedTarget, setCopiedTarget] = useState<'id' | 'server' | null>(null);
 
+  // Manual token enrollment card state (ManualEnrollUiState)
+  const [manualCode, setManualCode] = useState('');
+  const [manualVisible, setManualVisible] = useState(false);
+  const [manualEnrolling, setManualEnrolling] = useState(false);
+  const [manualError, setManualError] = useState<string | null>(null);
+  const [manualSuccess, setManualSuccess] = useState<string | null>(null);
+
   // KioskLauncherActivity state controls (KioskScreen)
   const [exitMode, setExitMode] = useState<KioskExitMode>('visible');
   const [iconSize, setIconSize] = useState<KioskIconSize>('small');
@@ -194,6 +201,32 @@ export default function AndroidPreview() {
     navigator.clipboard?.writeText(value).catch(() => {});
     setCopiedTarget(target);
   }
+
+  function normalizeManualCode(raw: string) {
+    return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  }
+
+  function handleManualEnroll() {
+    if (manualEnrolling) return;
+    const normalized = normalizeManualCode(manualCode);
+    setManualCode(normalized);
+    if (normalized.length !== 12) {
+      setManualError('El código debe ser exactamente de 12 caracteres alfanuméricos.');
+      setManualSuccess(null);
+      return;
+    }
+    setManualError(null);
+    setManualSuccess(null);
+    setManualEnrolling(true);
+    window.setTimeout(() => {
+      setManualEnrolling(false);
+      setManualSuccess('Dispositivo vinculado correctamente.');
+      setDeviceIdMode('known');
+    }, 900);
+  }
+
+  const showManualEnrollCard =
+    (!deviceOwner && deviceIdMode !== 'known') || manualEnrolling || manualSuccess !== null;
 
   function openExitDialog() {
     setPin('');
@@ -347,7 +380,13 @@ export default function AndroidPreview() {
                   <button
                     key={m}
                     type="button"
-                    onClick={() => setDeviceIdMode(m)}
+                    onClick={() => {
+                      setDeviceIdMode(m);
+                      if (m !== 'known') {
+                        setManualSuccess(null);
+                        setManualError(null);
+                      }
+                    }}
                     className={`text-left px-2.5 py-1.5 rounded-md text-xs border ${
                       deviceIdMode === m
                         ? 'bg-slate-200 text-slate-950 border-slate-200 font-medium'
@@ -359,6 +398,22 @@ export default function AndroidPreview() {
                 ))}
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDeviceOwner(false);
+                setDeviceIdMode('enrolling-error');
+                setManualCode('');
+                setManualVisible(false);
+                setManualEnrolling(false);
+                setManualError(null);
+                setManualSuccess(null);
+              }}
+              className="w-full py-2 px-3 rounded-lg text-xs font-medium border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 transition"
+            >
+              Probar enrolamiento manual (12 car.)
+            </button>
           </div>
         ) : (
           <div className="space-y-4 pt-3 border-t border-slate-800">
@@ -651,6 +706,120 @@ export default function AndroidPreview() {
                     </button>
                   </div>
                 </div>
+
+                {/* Manual Token Enrollment Card (activity_status.xml) */}
+                {showManualEnrollCard && (
+                  <div
+                    className="mt-4 rounded-[16px] border px-5 py-4 flex flex-col"
+                    style={{ backgroundColor: t.surface, borderColor: t.border }}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <h3 className="text-[16px] font-medium" style={{ color: t.text }}>
+                        Enrolamiento por Token
+                      </h3>
+                      <span
+                        className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-medium border shrink-0"
+                        style={{
+                          backgroundColor: manualSuccess ? t.okSoft : t.surface2,
+                          borderColor: manualSuccess ? t.okLine : t.border,
+                          color: manualSuccess ? t.okInk : t.secondary,
+                        }}
+                      >
+                        {manualSuccess ? 'Vinculado' : 'Sin vincular'}
+                      </span>
+                    </div>
+
+                    <p className="mt-1 text-[13px]" style={{ color: t.secondary }}>
+                      Ingresa tu código alfanumérico de 12 caracteres.
+                    </p>
+
+                    <div className="relative mt-3">
+                      <input
+                        type={manualVisible ? 'text' : 'password'}
+                        value={manualCode}
+                        maxLength={12}
+                        disabled={manualEnrolling}
+                        autoCapitalize="characters"
+                        spellCheck={false}
+                        onChange={(e) => {
+                          setManualCode(normalizeManualCode(e.target.value));
+                          if (manualError) setManualError(null);
+                        }}
+                        onKeyDown={(e) => e.key === 'Enter' && handleManualEnroll()}
+                        placeholder="Ej. A1B2C3D4E5F6"
+                        className="w-full h-12 rounded-[10px] border pl-3 pr-12 text-[15px] font-mono outline-none disabled:opacity-60"
+                        style={{
+                          backgroundColor: t.surface,
+                          borderColor: manualError ? t.alertInk : t.controlBorder,
+                          color: t.text,
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setManualVisible((v) => !v)}
+                        aria-label={manualVisible ? 'Ocultar código' : 'Mostrar código'}
+                        className="absolute right-0 top-0 h-12 w-12 flex items-center justify-center rounded-[10px] hover:opacity-80"
+                        style={{ color: t.secondary }}
+                      >
+                        {manualVisible ? (
+                          <EyeOff className="h-[18px] w-[18px]" />
+                        ) : (
+                          <Eye className="h-[18px] w-[18px]" />
+                        )}
+                      </button>
+                    </div>
+
+                    <p className="mt-1 px-3 text-[12px]" style={{ color: t.secondary }}>
+                      {manualCode.length}/12 caracteres alfanuméricos
+                    </p>
+
+                    <button
+                      type="button"
+                      disabled={manualEnrolling}
+                      onClick={handleManualEnroll}
+                      className="mt-3 w-full h-10 rounded-[10px] text-[14px] font-medium transition hover:opacity-90 disabled:opacity-60"
+                      style={{ backgroundColor: t.ink, color: t.onInk }}
+                    >
+                      {manualEnrolling ? 'Validando código…' : 'Enrolar Dispositivo'}
+                    </button>
+
+                    {(manualError || manualSuccess) && (
+                      <div
+                        className="mt-3 rounded-[10px] border px-3 py-2.5 flex items-start gap-2.5"
+                        style={{
+                          backgroundColor: manualSuccess ? t.okWash : t.alertSoft,
+                          borderColor: manualSuccess ? t.okLine : t.alertLine,
+                        }}
+                      >
+                        {manualSuccess ? (
+                          <CheckCircle2
+                            className="h-4 w-4 mt-0.5 shrink-0"
+                            style={{ color: t.okInk }}
+                          />
+                        ) : (
+                          <AlertTriangle
+                            className="h-4 w-4 mt-0.5 shrink-0"
+                            style={{ color: t.alertInk }}
+                          />
+                        )}
+                        <div>
+                          <p
+                            className="text-[14px] font-medium leading-tight"
+                            style={{ color: manualSuccess ? t.okInk : t.alertInk }}
+                          >
+                            {manualSuccess ? 'Enrolamiento completado' : 'No se pudo enrolar'}
+                          </p>
+                          <p
+                            className="mt-0.5 text-[13px] leading-snug"
+                            style={{ color: manualSuccess ? t.okInk : t.alertInk, opacity: 0.92 }}
+                          >
+                            {manualSuccess ?? manualError}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Kiosk Card */}
                 <div

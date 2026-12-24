@@ -82,4 +82,19 @@
     <string name="kiosk_exit_locked_title">Exit locked</string>
     <!-- %1$s = how long, from ExitPinGate.describe ("5 minutes"). -->
     <string name="kiosk_exit_locked_message">Too many wrong PINs. Try again in %1$s.</string>
+    <!-- Manual token enrollment (shown when installed manually without QR provisioning) -->
+    <string name="manual_enroll_title">Enrolamiento por Token</string>
+    <string name="manual_enroll_pill_pending">Sin vincular</string>
+    <string name="manual_enroll_pill_linked">Vinculado</string>
+    <string name="manual_enroll_hint">Ingresa tu código alfanumérico de 12 caracteres.</string>
+    <string name="manual_enroll_field_hint">Ej. A1B2C3D4E5F6</string>
+    <string name="manual_enroll_counter">%1$d/%2$d caracteres alfanuméricos</string>
+    <string name="manual_enroll_show_code">Mostrar código</string>
+    <string name="manual_enroll_hide_code">Ocultar código</string>
+    <string name="manual_enroll_submit">Enrolar Dispositivo</string>
+    <string name="manual_enroll_busy">Validando código…</string>
+    <string name="manual_enroll_invalid">El código debe ser exactamente de 12 caracteres alfanuméricos.</string>
+    <string name="manual_enroll_success_title">Enrolamiento completado</string>
+    <string name="manual_enroll_success_body">Dispositivo vinculado correctamente.</string>
+    <string name="manual_enroll_error_title">No se pudo enrolar</string>
 </resources>

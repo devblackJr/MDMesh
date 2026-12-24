@@ -4,7 +4,11 @@ import android.app.Activity
 import android.content.res.ColorStateList
 import android.graphics.drawable.ColorDrawable
 import android.view.View
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
 import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.TextView
@@ -25,6 +29,8 @@ class StatusScreen(
     private val activity: Activity,
     onReturn: () -> Unit,
     onCopy: (StatusCopy.Target) -> Unit,
+    private val onManualEnroll: (String) -> Unit = {},
+    private val onManualInputChanged: () -> Unit = {},
 ) {
 
     private val deviceId: TextView = activity.findViewById(R.id.status_device_id)
@@ -39,6 +45,15 @@ class StatusScreen(
     private val kioskHeader: View = activity.findViewById(R.id.status_kiosk_header)
     private val copyDeviceId: ImageButton = activity.findViewById(R.id.status_copy_device_id)
     private val copyServer: ImageButton = activity.findViewById(R.id.status_copy_server)
+    private val manualCard: View = activity.findViewById(R.id.status_manual_enroll_card)
+    private val manualPill: TextView = activity.findViewById(R.id.status_manual_enroll_pill)
+    private val manualInput: EditText = activity.findViewById(R.id.status_manual_enroll_input)
+    private val manualToggle: ImageButton = activity.findViewById(R.id.status_manual_enroll_toggle)
+    private val manualCounter: TextView = activity.findViewById(R.id.status_manual_enroll_counter)
+    private val manualSubmit: Button = activity.findViewById(R.id.status_manual_enroll_submit)
+    private val manualResult = Callout(activity.findViewById(R.id.status_manual_enroll_result), announce = true)
+    private var showManualCode = false
+    private var normalizingManual = false
     private var drawn: StatusUiState? = null
 
     init {
@@ -76,6 +91,52 @@ class StatusScreen(
         returnButton.setOnClickListener { onReturn() }
         copyDeviceId.setOnClickListener { onCopy(StatusCopy.Target.DEVICE_ID) }
         copyServer.setOnClickListener { onCopy(StatusCopy.Target.SERVER) }
+        setupManualEnroll()
+    }
+
+    private fun setupManualEnroll() {
+        updateManualCounter(0)
+        manualInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                if (normalizingManual || s == null) return
+                val raw = s.toString()
+                val normalized = ManualEnrollCode.normalize(raw)
+                if (normalized != raw) {
+                    normalizingManual = true
+                    s.replace(0, s.length, normalized)
+                    normalizingManual = false
+                }
+                updateManualCounter(normalized.length)
+                onManualInputChanged()
+            }
+        })
+        manualToggle.setOnClickListener {
+            showManualCode = !showManualCode
+            val cursor = manualInput.selectionEnd
+            manualInput.inputType = if (showManualCode) {
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
+                    InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            } else {
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD or
+                    InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            }
+            if (cursor in 0..manualInput.text.length) manualInput.setSelection(cursor)
+            manualToggle.setImageResource(if (showManualCode) R.drawable.ic_v2_eye_off else R.drawable.ic_v2_eye)
+            manualToggle.contentDescription = activity.getString(
+                if (showManualCode) R.string.manual_enroll_hide_code else R.string.manual_enroll_show_code,
+            )
+        }
+        manualSubmit.setOnClickListener { onManualEnroll(manualInput.text?.toString().orEmpty()) }
+    }
+
+    private fun updateManualCounter(length: Int) {
+        manualCounter.text = activity.getString(
+            R.string.manual_enroll_counter,
+            length,
+            ManualEnrollCode.TOKEN_LENGTH,
+        )
     }
 
     fun render(state: StatusUiState) {
@@ -99,6 +160,43 @@ class StatusScreen(
         } else {
             val title = activity.getString(R.string.kiosk_return_failed_title)
             returnError.show(CalloutTone.ALERT, title, state.returnFailure)
+        }
+        if (before?.manualEnroll != state.manualEnroll) renderManualEnroll(state.manualEnroll)
+    }
+
+    private fun renderManualEnroll(ui: StatusUiState.ManualEnrollUiState) {
+        manualCard.visibility = if (ui.visible) View.VISIBLE else View.GONE
+        manualInput.isEnabled = !ui.enrolling && ui.successMessage == null
+        manualToggle.isEnabled = !ui.enrolling && ui.successMessage == null
+        manualSubmit.isEnabled = !ui.enrolling && ui.successMessage == null
+        manualSubmit.setText(if (ui.enrolling) R.string.manual_enroll_busy else R.string.manual_enroll_submit)
+        val linked = ui.successMessage != null
+        manualPill.setText(if (linked) R.string.manual_enroll_pill_linked else R.string.manual_enroll_pill_pending)
+        manualPill.setTextColor(color(if (linked) R.color.mdm_ok_ink else R.color.mdm_secondary))
+        manualPill.keepingPadding {
+            manualPill.setBackgroundResource(if (linked) R.drawable.mdm_pill_on else R.drawable.mdm_pill_off)
+        }
+        when {
+            ui.successMessage != null -> {
+                manualInput.setBackgroundResource(R.drawable.mdm_field_bg)
+                manualResult.show(
+                    CalloutTone.OK,
+                    activity.getString(R.string.manual_enroll_success_title),
+                    ui.successMessage,
+                )
+            }
+            ui.error != null -> {
+                manualInput.setBackgroundResource(R.drawable.mdm_field_bg_error)
+                manualResult.show(
+                    CalloutTone.WARN,
+                    activity.getString(R.string.manual_enroll_error_title),
+                    ui.error,
+                )
+            }
+            else -> {
+                manualInput.setBackgroundResource(R.drawable.mdm_field_bg)
+                manualResult.hide()
+            }
         }
     }
 

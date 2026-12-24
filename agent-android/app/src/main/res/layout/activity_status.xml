@@ -237,6 +237,102 @@
 
         </LinearLayout>
 
+        <!-- Manual token enrollment card: shown only when installed manually without QR provisioning. -->
+        <LinearLayout
+            android:id="@+id/status_manual_enroll_card"
+            style="@style/Widget.MdmAgent.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/mdm_space_16"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/mdm_space_12"
+                    android:layout_weight="1"
+                    android:text="@string/manual_enroll_title"
+                    android:textAppearance="@style/TextAppearance.MdmAgent.TitleMedium" />
+
+                <TextView
+                    android:id="@+id/status_manual_enroll_pill"
+                    style="@style/Widget.MdmAgent.Pill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/mdm_pill_off"
+                    android:text="@string/manual_enroll_pill_pending"
+                    android:textColor="@color/mdm_secondary" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mdm_space_4"
+                android:text="@string/manual_enroll_hint"
+                android:textAppearance="@style/TextAppearance.MdmAgent.BodySmall" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mdm_space_12">
+
+                <EditText
+                    android:id="@+id/status_manual_enroll_input"
+                    style="@style/Widget.MdmAgent.EditText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/manual_enroll_field_hint"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:inputType="textPassword|textCapCharacters|textNoSuggestions"
+                    android:maxLength="12"
+                    android:maxLines="1"
+                    android:paddingEnd="@dimen/mdm_touch_target"
+                    tools:targetApi="o" />
+
+                <ImageButton
+                    android:id="@+id/status_manual_enroll_toggle"
+                    android:layout_width="@dimen/mdm_touch_target"
+                    android:layout_height="@dimen/mdm_touch_target"
+                    android:layout_gravity="end|center_vertical"
+                    android:background="@drawable/mdm_icon_button"
+                    android:contentDescription="@string/manual_enroll_show_code"
+                    android:src="@drawable/ic_v2_eye" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/status_manual_enroll_counter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mdm_space_4"
+                android:paddingStart="@dimen/mdm_field_padding_h"
+                android:paddingEnd="@dimen/mdm_field_padding_h"
+                android:textAppearance="@style/TextAppearance.MdmAgent.BodySmall"
+                tools:text="0/12 caracteres alfanuméricos" />
+
+            <Button
+                android:id="@+id/status_manual_enroll_submit"
+                style="@style/Widget.MdmAgent.Button"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mdm_space_12"
+                android:text="@string/manual_enroll_submit" />
+
+            <include
+                android:id="@+id/status_manual_enroll_result"
+                layout="@layout/view_callout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/mdm_space_12"
+                android:visibility="gone" />
+        </LinearLayout>
+
         <!-- Kiosk card -->
         <LinearLayout
             style="@style/Widget.MdmAgent.Card"

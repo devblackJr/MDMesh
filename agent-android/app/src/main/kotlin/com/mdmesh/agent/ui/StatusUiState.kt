@@ -13,7 +13,16 @@ data class StatusUiState(
     val returnFailure: String?,
     /** A value just copied ("Copied" shows under it). */
     val copied: StatusCopy.Target? = null,
+    /** Manual 12-character enrollment code card (shown when installed manually without QR). */
+    val manualEnroll: ManualEnrollUiState = ManualEnrollUiState(),
 ) {
+    data class ManualEnrollUiState(
+        val visible: Boolean = false,
+        val enrolling: Boolean = false,
+        val error: String? = null,
+        val successMessage: String? = null,
+    )
+
     /** The Device ID line: not read yet, the server-issued id, or still enrolling (with the last error, if any). */
     sealed interface DeviceIdUi {
         data object Loading : DeviceIdUi

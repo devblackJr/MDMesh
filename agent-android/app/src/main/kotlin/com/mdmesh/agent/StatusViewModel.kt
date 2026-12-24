@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mdmesh.agent.ui.ManualEnrollCode
 import com.mdmesh.agent.ui.StatusCopy
 import com.mdmesh.agent.ui.StatusUiState
 import com.mdmesh.core.config.ConfigApplier
@@ -15,6 +16,7 @@ import com.mdmesh.core.store.EnrollTokenStore
 import com.mdmesh.core.store.KioskStateStore
 import com.mdmesh.core.store.configuredKiosk
 import com.mdmesh.core.sync.CheckInWorker
+import com.mdmesh.core.sync.EnrollmentManager
 import com.mdmesh.core.sync.SyncStatus
 import com.mdmesh.core.telemetry.EventLog
 import com.mdmesh.kiosk.KioskResult
@@ -62,12 +64,21 @@ class StatusViewModel @Inject constructor(
 
     private val serverConfig = sources.serverConfig
     private val configStore = sources.configStore
+    private val enrollTokens = sources.enrollTokens
+    private val enrollmentManager = sources.enrollmentManager
 
-    private data class Facts(val deviceOwner: Boolean, val locked: Boolean, val configured: Boolean)
+    private data class Facts(
+        val deviceOwner: Boolean,
+        val locked: Boolean,
+        val configured: Boolean,
+        val hasStoredToken: Boolean = false,
+    )
 
     /** Bumped by [refresh]: the system facts are read again. */
     private val refreshes = MutableStateFlow(0)
     private val returning = MutableStateFlow(ReturnProgress())
+    private val manualState = MutableStateFlow(StatusUiState.ManualEnrollUiState())
+    @Volatile private var manualTokenSubmitted = false
 
     /** What was just copied, shown as "Copied" for a moment. */
     private val copied = MutableStateFlow<StatusCopy.Target?>(null)
@@ -107,7 +118,19 @@ class StatusViewModel @Inject constructor(
         ).onStart { emit(StatusUiState.DeviceIdUi.Loading) }, // the id may wait for storage; the screen doesn't
         returning,
         copied,
-    ) { f, id, r, c -> stateOf(f, id, r).copy(copied = c) }
+        manualState,
+    ) { f, id, r, c, m ->
+        val isEnrolled = id is StatusUiState.DeviceIdUi.Known
+        val showManual = ManualEnrollCode.shouldShow(
+            deviceOwner = f.deviceOwner,
+            isEnrolled = isEnrolled,
+            hasQrToken = f.hasStoredToken && !manualTokenSubmitted,
+        ) || m.enrolling || m.successMessage != null
+        stateOf(f, id, r).copy(
+            copied = c,
+            manualEnroll = m.copy(visible = showManual),
+        )
+    }
         // The first frame is drawn from the facts read now, as before; the device id follows from storage.
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), stateOf(readFacts()))
 
@@ -150,6 +173,54 @@ class StatusViewModel @Inject constructor(
         copiedReset = viewModelScope.launch {
             delay(COPIED_MS)
             copied.value = null
+        }
+    }
+
+    /** Validates and submits a 12-character alphanumeric manual enrollment code. */
+    fun submitManualToken(rawCode: String) {
+        if (manualState.value.enrolling) return
+        val code = ManualEnrollCode.normalize(rawCode)
+        if (!ManualEnrollCode.isValid(code)) {
+            manualState.update {
+                it.copy(
+                    error = app.getString(R.string.manual_enroll_invalid),
+                    successMessage = null,
+                )
+            }
+            return
+        }
+        manualTokenSubmitted = true
+        manualState.value = StatusUiState.ManualEnrollUiState(visible = true, enrolling = true)
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    enrollTokens.save(code)
+                    enrollmentManager.ensureEnrolled()
+                }
+                CheckInWorker.scheduleAfterCurrent(app)
+                manualState.value = StatusUiState.ManualEnrollUiState(
+                    visible = true,
+                    enrolling = false,
+                    successMessage = app.getString(R.string.manual_enroll_success_body),
+                )
+                refresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                manualState.value = StatusUiState.ManualEnrollUiState(
+                    visible = true,
+                    enrolling = false,
+                    error = t.message?.takeIf { it.isNotBlank() }
+                        ?: app.getString(R.string.manual_enroll_error_title),
+                )
+            }
+        }
+    }
+
+    /** Clears inline manual enrollment error as the user edits the code. */
+    fun clearManualEnrollError() {
+        if (manualState.value.error != null) {
+            manualState.update { it.copy(error = null) }
         }
     }
 
@@ -197,6 +268,7 @@ class StatusViewModel @Inject constructor(
             deviceOwner = dpmHandle.dpm.isDeviceOwnerApp(app.packageName),
             locked = LockTask.locked(app),
             configured = configStore.configuredKiosk() != null,
+            hasStoredToken = false,
         )
     }
 
@@ -208,6 +280,7 @@ class StatusViewModel @Inject constructor(
         val configStore: ConfigStateStore,
         val kioskStore: KioskStateStore,
         val enrollTokens: EnrollTokenStore,
+        val enrollmentManager: EnrollmentManager,
     )
 
     companion object {

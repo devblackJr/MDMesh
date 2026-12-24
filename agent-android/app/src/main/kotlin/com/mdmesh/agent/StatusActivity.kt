@@ -1,11 +1,14 @@
 package com.mdmesh.agent
 
+import android.Manifest
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -37,12 +40,27 @@ class StatusActivity : ComponentActivity() {
     private val model: StatusViewModel by viewModels()
     /** The Return to kiosk confirmation; reopened after a rotation. */
     private val dialogs = DialogSlot("dialog")
+    private var pendingManualCode: String? = null
+
+    private val phoneStateLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { _ ->
+        val candidate = pendingManualCode
+        pendingManualCode = null
+        if (candidate != null) model.submitManualToken(candidate)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (closedOverKiosk()) return
         setContentView(R.layout.activity_status)
-        val screen = StatusScreen(this, onReturn = ::confirmReturnToKiosk, onCopy = model::copy)
+        val screen = StatusScreen(
+            this,
+            onReturn = ::confirmReturnToKiosk,
+            onCopy = model::copy,
+            onManualEnroll = ::startManualEnrollment,
+            onManualInputChanged = model::clearManualEnrollError,
+        )
         screen.render(model.state.value)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -98,6 +116,19 @@ class StatusActivity : ComponentActivity() {
     override fun onDestroy() {
         dialogs.dismiss()
         super.onDestroy()
+    }
+
+    private fun startManualEnrollment(candidate: String) {
+        val hasPermission = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.READ_PHONE_STATE,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (!model.state.value.deviceOwner && !hasPermission) {
+            pendingManualCode = candidate
+            phoneStateLauncher.launch(Manifest.permission.READ_PHONE_STATE)
+        } else {
+            model.submitManualToken(candidate)
+        }
     }
 
     /** Ask first: returning locks the device, and some kiosks have no exit on the device at all. */
