@@ -1,0 +1,5 @@
+{
+  "name": "MDMesh",
+  "description": "MDMesh Android Kotlin Device-Owner agent (agent-android) and APK library modules.",
+  "requestFramePermissions": []
+}
