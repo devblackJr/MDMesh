@@ -4,7 +4,7 @@
 style:
   ForbiddenMethodCall:
     active: true
-    excludes: ['**/com/mdmesh/devicepolicy/DpmWrites.kt']
+    excludes: ['**/com/mdm/agent/devicepolicy/DpmWrites.kt']
     methods:
       - value: 'android.app.admin.DevicePolicyManager.addUserRestriction'
         reason: 'use DpmWrites.restriction'

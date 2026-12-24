@@ -5,7 +5,7 @@ the upstream project's agent (see [NOTICE](../NOTICE)).
 Modern Kotlin: coroutines/Flow, Hilt, DataStore, WorkManager,
 kotlinx.serialization + Retrofit.
 
-- `applicationId` / base namespace: `com.mdmesh.agent`
+- `applicationId` / base namespace: `com.mdm.agent`
 - `minSdk 24`, `targetSdk 35`, `compileSdk 35`
 - Identity is a **server-issued device id** (DataStore). The agent never uses
   IMEI/IMSI/serial as identity (restricted post-Android 10).
@@ -19,7 +19,7 @@ kotlinx.serialization + Retrofit.
 |--------|------|----------------|
 | `:proto` | Kotlin/JVM lib | `@Serializable` wire contract mirroring `../proto/` (`CapabilityMatrix`, `CommandEnvelope`, `CommandResult`, `ProtocolJson`). No Android deps. |
 | `:policy` | android-lib | **Capability-abstraction layer.** `DeviceControl`, `PolicyStrategy`, SDK-gated `WifiPolicy` (modern/legacy strategies + factory), `CapabilityRegistry`. |
-| `:core` | android-lib | Sync/check-in: Retrofit `MdmApi`, `CapabilityCollector`, `CommandDispatcher` (+ handlers), `DeviceIdStore` (DataStore), `CheckInCoordinator`/`CheckInWorker`. Base URL from the enrollment QR (`com.mdmesh.SERVER_URL`, kept in `ServerConfigStore`); `BuildConfig.MDM_BASE_URL` is the fallback for ADB enrollment. |
+| `:core` | android-lib | Sync/check-in: Retrofit `MdmApi`, `CapabilityCollector`, `CommandDispatcher` (+ handlers), `DeviceIdStore` (DataStore), `CheckInCoordinator`/`CheckInWorker`. Base URL from the enrollment QR (`com.mdm.agent.SERVER_URL`, kept in `ServerConfigStore`); `BuildConfig.MDM_BASE_URL` is the fallback for ADB enrollment. |
 | `:devicepolicy` | android-lib | `DpmWrites`: the `DevicePolicyManager` writes `:policy` and `:kiosk` share, which skip a value already set on verified API levels. Depends on no other module. |
 | `:kiosk` | android-lib | COSU lock-task: `KioskController`, its real impl `LockTaskKioskController` (+ `StubKioskController`), `CrashLoopGuard`, `ExitPinGate`. |
 | `:remote` | android-lib | Remote view/control skeleton: `RemoteControlSession`, `RemoteControlTierDetector`, and the **only** Accessibility surface (`InputInjectionService`). |
@@ -80,9 +80,9 @@ factory-reset). Then:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 # 2. Bind it as Device Owner (note the .debug applicationIdSuffix on debug builds).
-adb shell dpm set-device-owner com.mdmesh.agent.debug/com.mdmesh.agent.admin.AdminReceiver
+adb shell dpm set-device-owner com.mdm.agent.debug/com.mdm.agent.admin.AdminReceiver
 #   release build would be:
-#   adb shell dpm set-device-owner com.mdmesh.agent/com.mdmesh.agent.admin.AdminReceiver
+#   adb shell dpm set-device-owner com.mdm.agent/com.mdm.agent.admin.AdminReceiver
 
 # 3. Confirm.
 adb shell dumpsys device_policy | grep -i "Device Owner"
@@ -101,8 +101,8 @@ above, then run:
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell svc wifi disable
 adb shell svc data disable
-adb shell am instrument -w -r -e class com.mdmesh.agent.OfflineKioskReturnTest \
-  com.mdmesh.agent.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -r -e class com.mdm.agent.OfflineKioskReturnTest \
+  com.mdm.agent.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 CI builds the instrumented tests but doesn't run them, so run this after changing the classes they use. The tests
@@ -118,8 +118,8 @@ must pass: a skip means it didn't run there.
 ```bash
 ./gradlew :app:assembleDebugAndroidTest
 adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w -r -e class com.mdmesh.agent.policy.DpmReadBackTest \
-  com.mdmesh.agent.debug.test/androidx.test.runner.AndroidJUnitRunner
+adb shell am instrument -w -r -e class com.mdm.agent.policy.DpmReadBackTest \
+  com.mdm.agent.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Its reboot pair runs with `-e rebootPhase write`, then a 60 s wait and `adb reboot`, then `-e rebootPhase check`
@@ -131,7 +131,7 @@ A Device Owner cannot simply be uninstalled. To clear it:
 
 ```bash
 # Clears the DO binding (works on debug/userdebug builds).
-adb shell dpm remove-active-admin com.mdmesh.agent.debug/com.mdmesh.agent.admin.AdminReceiver
+adb shell dpm remove-active-admin com.mdm.agent.debug/com.mdm.agent.admin.AdminReceiver
 
 # If that is blocked, factory reset:
 adb shell am broadcast -a android.intent.action.MASTER_CLEAR   # or wipe via Settings / recovery
@@ -150,7 +150,7 @@ A configuration's kiosk waits for the setup wizard's remaining pages, capped (`U
 [KIOSK.md](../docs/KIOSK.md#set-up-a-kiosk).
 
 Pages an OEM adds can be skipped instead, on Android 12 and later. The QR's admin extras bundle may name system apps
-to hide, comma-separated, under `com.mdmesh.HIDE_PACKAGES`; the agent hides them in `ADMIN_POLICY_COMPLIANCE`, before
+to hide, comma-separated, under `com.mdm.agent.HIDE_PACKAGES`; the agent hides them in `ADMIN_POLICY_COMPLIANCE`, before
 the wizard reaches their pages. On a Lenovo tablet, `com.tblenovo.setup,com.aura.oobe.lenovo` removes the
 navigation-mode and "setup complete" pages and the app promoter shown after setup. Hidden apps are not uninstalled, but
 they stay hidden: only a factory reset brings them back. See `EnrollmentHiddenApps`. The one exception is a launcher:

@@ -1,0 +1,70 @@
+package com.mdm.agent.core.command.handlers
+
+import com.mdm.agent.core.command.CommandHandler
+import com.mdm.agent.core.command.CommandResults
+import com.mdm.agent.policy.PolicyOutcome
+import com.mdm.agent.policy.ResolvedToggles
+import com.mdm.agent.proto.CommandEnvelope
+import com.mdm.agent.proto.CommandResult
+import com.mdm.agent.proto.ConfigOutcome
+import com.mdm.agent.proto.ProtocolJson
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * `policy.apply` — applies a single toggle policy to a value. Payload (per
+ * `proto/registry.md`): `{ "policy": "wifi", "value": false }`.
+ *
+ * Routing is fully data-driven: the policy key is looked up in [toggles] (the device's
+ * supported strategies in the capability-abstraction layer, read per command, never kept:
+ * Device-Owner status flips to true partway through QR provisioning, #76). There is no
+ * per-policy `when` — adding a policy means registering its strategy, not editing here.
+ * Unknown / unsupported keys degrade to `unsupported`, mirroring the open-registry contract;
+ * a key whose support check threw fails the command instead.
+ *
+ * [exclusive] (`ConfigApplier.exclusive`, required) keeps a re-apply's release out of a change and its readback.
+ */
+class PolicyApplyHandler(
+    private val toggles: () -> ResolvedToggles,
+    private val exclusive: suspend (suspend () -> CommandResult) -> CommandResult,
+) : CommandHandler {
+
+    override val type: String = TYPE
+
+    @Serializable
+    private data class Payload(
+        val policy: String,
+        @SerialName("value") val enabled: Boolean,
+    )
+
+    override suspend fun handle(command: CommandEnvelope): CommandResult {
+        val payload = command.payload
+            ?: return CommandResults.failed(command, "policy.apply requires a payload")
+
+        val parsed = runCatching {
+            ProtocolJson.json.decodeFromJsonElement(Payload.serializer(), payload)
+        }.getOrElse { return CommandResults.failed(command, "bad payload: ${it.message}") }
+
+        return exclusive { apply(command, parsed) }
+    }
+
+    private fun apply(command: CommandEnvelope, parsed: Payload): CommandResult {
+        val resolved = toggles()
+        // Fail closed: a check that threw fails the command (retryable), it does not make the key unsupported.
+        val outcome = resolved.errors[parsed.policy]?.let { PolicyOutcome.Failed(it.reason) }
+            ?: resolved[parsed.policy]?.setEnabled(parsed.enabled)
+            ?: return CommandResults.unsupported(command, "policy not supported: ${parsed.policy}")
+
+        return when (outcome) {
+            PolicyOutcome.Applied -> CommandResults.done(command)
+            PolicyOutcome.Unsupported -> CommandResults.unsupported(command)
+            is PolicyOutcome.Failed -> CommandResults.failed(command, outcome.reason)
+            // Not a failure, as in config.apply: skipped on purpose for now (e.g. Wi-Fi radio Off on the only network).
+            is PolicyOutcome.Deferred -> CommandResults.done(command, ConfigOutcome.deferred(outcome.reason))
+        }
+    }
+
+    companion object {
+        const val TYPE = "policy.apply"
+    }
+}

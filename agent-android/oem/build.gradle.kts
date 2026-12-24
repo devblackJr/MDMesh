@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.mdmesh.oem"
+    namespace = "com.mdm.agent.oem"
     compileSdk = 35
 
     defaultConfig {

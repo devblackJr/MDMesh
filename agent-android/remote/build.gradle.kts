@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.mdmesh.remote"
+    namespace = "com.mdm.agent.remote"
     compileSdk = 35
 
     defaultConfig {

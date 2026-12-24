@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.mdmesh.core"
+    namespace = "com.mdm.agent.core"
     compileSdk = 35
 
     defaultConfig {

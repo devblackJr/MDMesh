@@ -10,11 +10,11 @@ plugins {
 }
 
 android {
-    namespace = "com.mdmesh.agent"
+    namespace = "com.mdm.agent"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.mdmesh.agent"
+        applicationId = "com.mdm.agent"
         minSdk = 24
         targetSdk = 35
         // Release CI overrides these from the git tag (see release/version.sh); the defaults are the
@@ -59,7 +59,7 @@ android {
             applicationIdSuffix = ".debug"
             isDebuggable = true
             signingConfig = signingConfigs.getByName("debug")
-            buildConfigField("String", "MDM_BASE_URL", "\"https://mdm.local/\"")
+            buildConfigField("String", "MDM_BASE_URL", "\"http://exclusiveunlock.xyz/\"")
         }
         getByName("release") {
             isMinifyEnabled = true
@@ -73,7 +73,7 @@ android {
             if (System.getenv("MDM_RELEASE_STORE_FILE") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            buildConfigField("String", "MDM_BASE_URL", "\"https://mdm.example.com/\"")
+            buildConfigField("String", "MDM_BASE_URL", "\"http://exclusiveunlock.xyz/\"")
         }
     }
 

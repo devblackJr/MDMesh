@@ -76,7 +76,7 @@
 
     <!-- Buttons end on the content's right edge. Paddings are 4dp short of 24dp: the button backgrounds carry a
          4dp inset (40dp drawn in a 48dp touch target). Stacks when the labels don't fit side by side. -->
-    <com.mdmesh.agent.ui.DialogButtonBar
+    <com.mdm.agent.ui.DialogButtonBar
         android:id="@+id/mdm_dialog_buttons"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -111,5 +111,5 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/mdm_dialog_button_gap"
             android:visibility="gone" />
-    </com.mdmesh.agent.ui.DialogButtonBar>
+    </com.mdm.agent.ui.DialogButtonBar>
 </LinearLayout>

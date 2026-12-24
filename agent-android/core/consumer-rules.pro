@@ -1,7 +1,7 @@
 # Keep kotlinx.serialization generated serializers for protocol classes.
--keepclassmembers class com.mdmesh.proto.** {
+-keepclassmembers class com.mdm.agent.proto.** {
     *** Companion;
 }
--keepclasseswithmembers class com.mdmesh.proto.** {
+-keepclasseswithmembers class com.mdm.agent.proto.** {
     kotlinx.serialization.KSerializer serializer(...);
 }

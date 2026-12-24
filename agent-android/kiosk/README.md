@@ -51,7 +51,7 @@ Real lock-task requires Device Owner (provisioned via `:app`).
 `:kiosk` configures device-level policy; the kiosk activity in `:app` completes the
 loop. `:app` is responsible for (done there, not here):
 
-1. **Manifest** — the kiosk launcher is `com.mdmesh.agent.KioskLauncherActivity`, declared
+1. **Manifest** — the kiosk launcher is `com.mdm.agent.KioskLauncherActivity`, declared
    `android:lockTaskMode="if_whitelisted"`. The HOME intent filter sits on a disabled
    `activity-alias`, `.KioskHomeAlias`, that targets it. To enter a kiosk, `KioskApplier` saves it and starts the
    launcher. Once the launcher has locked, the run that lock-task change queues (`KioskGuardWorker`) enables the alias

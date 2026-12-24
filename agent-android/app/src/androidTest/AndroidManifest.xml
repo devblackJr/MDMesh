@@ -9,7 +9,7 @@
     <application>
         <!-- KioskSwipeBarsTest pins it as the kiosk app: its own launcher entry, its own task. -->
         <activity
-            android:name="com.mdmesh.agent.SwipeBarsStandInActivity"
+            android:name="com.mdm.agent.SwipeBarsStandInActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:taskAffinity=""

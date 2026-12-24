@@ -17,7 +17,7 @@ const MODULES: ModuleInfo[] = [
   {
     name: ':app',
     type: 'android-application',
-    namespace: 'com.mdmesh.agent',
+    namespace: 'com.mdm.agent',
     mainFiles: 56,
     testFiles: 94,
     resFiles: 54,
@@ -28,7 +28,7 @@ const MODULES: ModuleInfo[] = [
   {
     name: ':core',
     type: 'android-library',
-    namespace: 'com.mdmesh.core',
+    namespace: 'com.mdm.agent.core',
     mainFiles: 110,
     testFiles: 106,
     resFiles: 3,
@@ -39,7 +39,7 @@ const MODULES: ModuleInfo[] = [
   {
     name: ':policy',
     type: 'android-library',
-    namespace: 'com.mdmesh.policy',
+    namespace: 'com.mdm.agent.policy',
     mainFiles: 35,
     testFiles: 9,
     resFiles: 0,
@@ -50,7 +50,7 @@ const MODULES: ModuleInfo[] = [
   {
     name: ':kiosk',
     type: 'android-library',
-    namespace: 'com.mdmesh.kiosk',
+    namespace: 'com.mdm.agent.kiosk',
     mainFiles: 19,
     testFiles: 12,
     resFiles: 0,
@@ -61,7 +61,7 @@ const MODULES: ModuleInfo[] = [
   {
     name: ':devicepolicy',
     type: 'android-library',
-    namespace: 'com.mdmesh.devicepolicy',
+    namespace: 'com.mdm.agent.devicepolicy',
     mainFiles: 1,
     testFiles: 1,
     resFiles: 0,
@@ -72,7 +72,7 @@ const MODULES: ModuleInfo[] = [
   {
     name: ':remote',
     type: 'android-library',
-    namespace: 'com.mdmesh.remote',
+    namespace: 'com.mdm.agent.remote',
     mainFiles: 4,
     testFiles: 0,
     resFiles: 2,
@@ -83,7 +83,7 @@ const MODULES: ModuleInfo[] = [
   {
     name: ':oem',
     type: 'android-library',
-    namespace: 'com.mdmesh.oem',
+    namespace: 'com.mdm.agent.oem',
     mainFiles: 3,
     testFiles: 0,
     resFiles: 0,
@@ -93,7 +93,7 @@ const MODULES: ModuleInfo[] = [
   {
     name: ':proto',
     type: 'kotlin-jvm',
-    namespace: 'com.mdmesh.proto',
+    namespace: 'com.mdm.agent.proto',
     mainFiles: 12,
     testFiles: 4,
     resFiles: 0,
@@ -203,9 +203,9 @@ export default function App() {
           <div className="space-y-4">
             <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-4 text-sm text-slate-300">
               Configurado en{' '}
-              <code className="text-emerald-300">agent-android/core/src/main/kotlin/com/mdmesh/core/net/MdmApi.kt</code>{' '}
+              <code className="text-emerald-300">agent-android/core/src/main/kotlin/com/mdm/agent/core/net/MdmApi.kt</code>{' '}
               y DTOs en{' '}
-              <code className="text-emerald-300">agent-android/proto/src/main/kotlin/com/mdmesh/proto/AgentEndpoints.kt</code>.
+              <code className="text-emerald-300">agent-android/proto/src/main/kotlin/com/mdm/agent/proto/AgentEndpoints.kt</code>.
             </div>
             <div className="overflow-x-auto rounded-lg border border-slate-800 bg-slate-900/70">
               <table className="w-full text-left text-xs">
