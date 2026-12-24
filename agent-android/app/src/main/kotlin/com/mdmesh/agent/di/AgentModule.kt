@@ -35,6 +35,7 @@ import com.mdmesh.core.command.handlers.DeviceRingStopHandler
 import com.mdmesh.core.command.handlers.DeviceWipeHandler
 import com.mdmesh.core.command.handlers.DpmWipeTarget
 import com.mdmesh.core.config.ConfigApplier
+import com.mdmesh.core.config.ServerConfigStore
 import com.mdmesh.core.config.standardSections
 import com.mdmesh.core.location.LocationModeStore
 import com.mdmesh.core.power.PowerModeStore
@@ -53,11 +54,14 @@ import com.mdmesh.core.kiosk.SharedPrefsExitJournal
 import com.mdmesh.core.command.handlers.PolicyApplyHandler
 import com.mdmesh.core.device.AppInventoryCollector
 import com.mdmesh.core.device.HardwareIdCollector
+import com.mdmesh.core.sync.AndroidEnrollmentLog
+import com.mdmesh.core.sync.EnrollmentEnvironment
 import com.mdmesh.core.sync.HardwareIdSource
 import com.mdmesh.core.sync.KioskGuardWorker
 import com.mdmesh.core.sync.LastCheckIn
 import com.mdmesh.core.sync.PendingResults
 import com.mdmesh.core.sync.SharedPrefsLastCheckIn
+import com.mdmesh.core.sync.SyncStatus
 import com.mdmesh.core.sync.WipeHoldExpiryWorker
 import com.mdmesh.core.install.InstallManager
 import com.mdmesh.core.install.PendingInstalls
@@ -271,6 +275,22 @@ object AgentModule {
     /** Stable, permission-free device id for enrollment de-duplication. */
     @Provides
     fun provideHardwareIdSource(collector: HardwareIdCollector): HardwareIdSource = collector
+
+    /** Provides EnrollmentEnvironment with `imei1` for `POST api/device/enroll`. */
+    @Provides
+    @Singleton
+    fun provideEnrollmentEnvironment(
+        hardwareIdSource: HardwareIdSource,
+        serverConfig: ServerConfigStore,
+        syncStatus: SyncStatus,
+        identityCollector: IdentityCollector,
+    ): EnrollmentEnvironment = EnrollmentEnvironment(
+        hardwareIdSource = hardwareIdSource,
+        serverAddress = serverConfig,
+        syncStatus = syncStatus,
+        log = AndroidEnrollmentLog,
+        imeiSource = { identityCollector.collect().imei.firstOrNull() },
+    )
 
     /** Expose the device-state collector behind its interface (keeps :core sync Android-free). */
     @Provides

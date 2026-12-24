@@ -12,7 +12,15 @@ import com.mdmesh.proto.AgentEnrollResponse
 import com.mdmesh.proto.AgentInfo
 import com.mdmesh.proto.Capabilities
 import com.mdmesh.proto.CapabilityMatrix
+import com.mdmesh.proto.DeviceAgentUpdateResponse
+import com.mdmesh.proto.DeviceApiAckResponse
+import com.mdmesh.proto.DeviceCommandStatusRequest
+import com.mdmesh.proto.DeviceHeartbeatRequest
 import com.mdmesh.proto.DeviceInfo
+import com.mdmesh.proto.DeviceLocationRequest
+import com.mdmesh.proto.DevicePolicyResponse
+import com.mdmesh.proto.DevicePolicyStatusRequest
+import com.mdmesh.proto.DeviceResetStatusRequest
 import kotlinx.coroutines.CompletableDeferred
 
 /** Shared fakes for the sync/enroll unit tests. Pure JVM — no Android. */
@@ -100,6 +108,25 @@ class FakeMdmApi : MdmApi {
     val checkInRequests = mutableListOf<AgentCheckInRequest>()
     val checkInAuth = mutableListOf<String>()
 
+    var agentUpdateResponse: ResponseEnvelope<DeviceAgentUpdateResponse> =
+        ResponseEnvelope(status = "OK", data = DeviceAgentUpdateResponse())
+    var policyResponse: ResponseEnvelope<DevicePolicyResponse> =
+        ResponseEnvelope(status = "OK", data = DevicePolicyResponse())
+    var ackResponse: ResponseEnvelope<DeviceApiAckResponse> =
+        ResponseEnvelope(status = "OK", data = DeviceApiAckResponse())
+
+    val commandStatusRequests = mutableListOf<DeviceCommandStatusRequest>()
+    val heartbeatRequests = mutableListOf<DeviceHeartbeatRequest>()
+    val locationRequests = mutableListOf<DeviceLocationRequest>()
+    val policyStatusRequests = mutableListOf<DevicePolicyStatusRequest>()
+    val resetStatusRequests = mutableListOf<DeviceResetStatusRequest>()
+
+    override suspend fun agentUpdate(
+        authorization: String,
+        currentVersion: String?,
+        versionCode: Int?,
+    ): ResponseEnvelope<DeviceAgentUpdateResponse> = agentUpdateResponse
+
     override suspend fun enroll(request: AgentEnrollRequest): ResponseEnvelope<AgentEnrollResponse> {
         enrollRequests += request
         enrollGate?.await()
@@ -116,5 +143,49 @@ class FakeMdmApi : MdmApi {
         checkInGate?.await()
         checkInThrows?.let { throw it }
         return checkInResponse
+    }
+
+    override suspend fun commandStatus(
+        authorization: String,
+        request: DeviceCommandStatusRequest,
+    ): ResponseEnvelope<DeviceApiAckResponse> {
+        commandStatusRequests += request
+        return ackResponse
+    }
+
+    override suspend fun heartbeat(
+        authorization: String,
+        request: DeviceHeartbeatRequest,
+    ): ResponseEnvelope<DeviceApiAckResponse> {
+        heartbeatRequests += request
+        return ackResponse
+    }
+
+    override suspend fun location(
+        authorization: String,
+        request: DeviceLocationRequest,
+    ): ResponseEnvelope<DeviceApiAckResponse> {
+        locationRequests += request
+        return ackResponse
+    }
+
+    override suspend fun policy(
+        authorization: String,
+    ): ResponseEnvelope<DevicePolicyResponse> = policyResponse
+
+    override suspend fun policyStatus(
+        authorization: String,
+        request: DevicePolicyStatusRequest,
+    ): ResponseEnvelope<DeviceApiAckResponse> {
+        policyStatusRequests += request
+        return ackResponse
+    }
+
+    override suspend fun resetStatus(
+        authorization: String,
+        request: DeviceResetStatusRequest,
+    ): ResponseEnvelope<DeviceApiAckResponse> {
+        resetStatusRequests += request
+        return ackResponse
     }
 }

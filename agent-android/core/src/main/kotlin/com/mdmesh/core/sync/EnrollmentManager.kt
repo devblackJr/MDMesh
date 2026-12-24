@@ -196,6 +196,7 @@ class EnrollmentManager @Inject constructor(
     private suspend fun post(token: String, attempt: String?, resumeOnly: Boolean = false): AgentEnrollResponse {
         // deviceId is unknown pre-enrollment; the server ignores it and issues one.
         val matrix = capabilitySource.matrix(deviceId = "")
+        val imei1 = runCatching { environment.imeiSource() }.getOrNull()?.takeIf { IMEI_REGEX.matches(it) }
         val request = AgentEnrollRequest(
             enrollToken = token,
             agent = matrix.agent,
@@ -204,6 +205,8 @@ class EnrollmentManager @Inject constructor(
             hardwareId = runCatching { environment.hardwareIdSource.get() }.getOrNull(),
             enrollAttempt = attempt,
             resumeOnly = resumeOnly.takeIf { it },
+            enrollmentToken = token,
+            imei = imei1,
         )
         val response = api.enroll(request)
         val data = response.data
@@ -232,19 +235,15 @@ class EnrollmentManager @Inject constructor(
 
 /**
  * What enrollment reads about this device and its server besides the token: the stable hardware id it reports, the
- * server address its messages name, and the sync status (whether a check-in has succeeded or was refused as
- * unauthorized). Grouped so tests that don't care can leave them out.
+ * server address its messages name, the sync status, and optional primary IMEI (`imei1`).
  */
 class EnrollmentEnvironment(
     val hardwareIdSource: HardwareIdSource,
     val serverAddress: ServerAddress,
     val syncStatus: SyncStatus,
     val log: EnrollmentLog,
+    val imeiSource: () -> String? = { null },
 ) {
-    @Inject
-    constructor(hardwareIdSource: HardwareIdSource, serverAddress: ServerAddress, syncStatus: SyncStatus) :
-        this(hardwareIdSource, serverAddress, syncStatus, AndroidEnrollmentLog)
-
     /** Tests: no hardware id; the address, the sync status and the log only when a test needs them. */
     constructor(
         serverAddress: ServerAddress = ServerAddress { "" },
@@ -269,6 +268,7 @@ private val FINAL_RECOVERY_ANSWERS = listOf(
 
 /** Recoveries per process: a device whose credentials keep being refused stops re-enrolling and keeps retrying. */
 private const val MAX_RECOVERIES = 3
+private val IMEI_REGEX = Regex("^\\d{15}$")
 
 /** A store write whose failure (a storage error) must not undo what already happened; cancellation still propagates. */
 private suspend fun bestEffort(write: suspend () -> Unit) {

@@ -2,11 +2,12 @@ package com.mdmesh.proto
 
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 /**
- * Request/response bodies for the `/rest/public/agent/v1` endpoints.
- * Mirrors `proto/agent-*.schema.json` and `proto/endpoints.md`.
+ * Request/response bodies for the `api/device/*` endpoints (`Api\DeviceApiController`).
  *
  * These reuse the capability-matrix building blocks ([AgentInfo], [DeviceInfo],
  * [Capabilities], [CommandEnvelope], [CommandResult]) so there is a single source of
@@ -30,6 +31,11 @@ data class AgentEnrollRequest(
     /** True on the agent's credential recovery: the server only resumes this attempt's device, never makes one
      *  (protocol 1.9; sent only to servers that answered [AgentEnrollResponse.resumeSupported]). */
     val resumeOnly: Boolean? = null,
+    /** Laravel `Api\DeviceApiController@enroll` token alias alongside [enrollToken]. */
+    @SerialName("enrollment_token")
+    val enrollmentToken: String? = null,
+    /** Primary 15-digit IMEI (`imei1`), omitted when unavailable or not 15 digits. */
+    val imei: String? = null,
 )
 
 /**
@@ -113,3 +119,90 @@ data class AgentCheckInResponse(
         const val INSTALL_INTEGRITY_REQUIRED: String = "required"
     }
 }
+
+/** Generic acknowledgement payload returned by `api/device/*` status/telemetry POST endpoints. */
+@Serializable
+data class DeviceApiAckResponse(
+    val ok: Boolean = true,
+    val message: String? = null,
+    val acceptedAt: Long? = null,
+)
+
+/** `data` payload of `GET api/device/agent/update`. */
+@Serializable
+data class DeviceAgentUpdateResponse(
+    val updateAvailable: Boolean = false,
+    val versionName: String? = null,
+    val versionCode: Int? = null,
+    val downloadUrl: String? = null,
+    val sha256: String? = null,
+    val releaseNotes: String? = null,
+    val forceUpdate: Boolean = false,
+)
+
+/** `POST api/device/command/status` body: reports execution status for a single command. */
+@Serializable
+data class DeviceCommandStatusRequest(
+    val deviceId: String,
+    val commandId: String,
+    val status: String,
+    val message: String? = null,
+    val output: JsonObject? = null,
+    val timestamp: Long? = null,
+)
+
+/** `POST api/device/heartbeat` body: lightweight liveness ping from the agent. */
+@Serializable
+data class DeviceHeartbeatRequest(
+    val deviceId: String,
+    val agentVersion: String? = null,
+    val battery: Int? = null,
+    val charging: Boolean? = null,
+    val kioskActive: Boolean? = null,
+    val locked: Boolean? = null,
+    val timestamp: Long? = null,
+)
+
+/** `POST api/device/location` body: periodic or on-demand GPS/network location report. */
+@Serializable
+data class DeviceLocationRequest(
+    val deviceId: String,
+    val latitude: Double,
+    val longitude: Double,
+    val accuracy: Float? = null,
+    val altitude: Double? = null,
+    val bearing: Float? = null,
+    val speed: Float? = null,
+    val provider: String? = null,
+    val timestamp: Long? = null,
+)
+
+/** `data` payload of `GET api/device/policy`. */
+@Serializable
+data class DevicePolicyResponse(
+    val revision: String? = null,
+    val policy: JsonObject? = null,
+    val kiosk: JsonObject? = null,
+    val apps: JsonObject? = null,
+)
+
+/** `POST api/device/policy/status` body: reports result of applying a policy revision. */
+@Serializable
+data class DevicePolicyStatusRequest(
+    val deviceId: String,
+    val revision: String? = null,
+    val status: String,
+    val message: String? = null,
+    val details: JsonObject? = null,
+    val timestamp: Long? = null,
+)
+
+/** `POST api/device/reset/status` body: reports status of a wipe / factory-reset request. */
+@Serializable
+data class DeviceResetStatusRequest(
+    val deviceId: String,
+    val commandId: String? = null,
+    val status: String,
+    val message: String? = null,
+    val timestamp: Long? = null,
+)

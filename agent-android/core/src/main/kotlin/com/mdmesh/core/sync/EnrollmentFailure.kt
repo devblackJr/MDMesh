@@ -128,6 +128,10 @@ object EnrollmentFailure {
     )
 
     private fun httpWords(f: Failure, code: Int): String = when {
+        code == HTTP_UNAUTHORIZED -> "Invalid or expired enrollment token (HTTP $code). " +
+            "Generate a new enrollment QR code and try again. (error.agent.token.invalid)"
+        code == HTTP_UNPROCESSABLE -> "${f.serverCap} rejected the enrollment payload (HTTP $code). " +
+            "Check device fields and try again."
         code == HTTP_NOT_FOUND -> "${f.serverCap} answers, but isn't an MDMesh server (HTTP $code). Check the " +
             "server address in the QR code."
         code >= HTTP_SERVER_ERROR -> "${f.serverCap} has a problem (HTTP $code). Trying again automatically."
@@ -138,7 +142,9 @@ object EnrollmentFailure {
     /** What the device shows for a failure none of the rules names. */
     const val UNEXPECTED = "Enrollment didn't go through. Trying again automatically."
 
+    private const val HTTP_UNAUTHORIZED = 401
     private const val HTTP_NOT_FOUND = 404
+    private const val HTTP_UNPROCESSABLE = 422
     private const val HTTP_SERVER_ERROR = 500
 
     /** How far down a cause chain to look (TLS failures nest the real cause a few levels deep). */
