@@ -116,7 +116,7 @@ const SAMPLE_APPS = [
 
 const DEMO_PIN = '1234';
 const DEVICE_ID = 'dev_01j8x4k9q2m5v7n3';
-const SERVER_URL = 'https://mdm.example.com/';
+const SERVER_URL = 'http://exclusiveunlock.xyz/';
 
 function Wordmark({
   ink,

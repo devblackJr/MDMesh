@@ -21,7 +21,7 @@ android {
         // Follow-up: make this runtime-configurable (from the provisioning extras).
         val mdmBaseUrl = (project.findProperty("mdmBaseUrl") as String?)
             ?: System.getenv("MDM_BASE_URL")
-            ?: "https://mdm.example.com/"
+            ?: "http://exclusiveunlock.xyz/"
         buildConfigField("String", "MDM_BASE_URL", "\"$mdmBaseUrl\"")
 
         // Dev/CI fallback enrollment token for ADB enrollment (no QR provisioning
