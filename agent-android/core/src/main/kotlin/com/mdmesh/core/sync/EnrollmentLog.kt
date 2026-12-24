@@ -8,7 +8,7 @@ fun interface EnrollmentLog {
 }
 
 /** The platform log (tag EnrollmentManager). */
-internal object AndroidEnrollmentLog : EnrollmentLog {
+object AndroidEnrollmentLog : EnrollmentLog {
     override fun warn(message: String, cause: Throwable?) {
         Log.w("EnrollmentManager", message, cause)
     }

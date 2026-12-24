@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /**
- * Request/response bodies for the `api/device/*` endpoints (`Api\DeviceApiController`).
+ * Request/response bodies for the `api/device/...` endpoints (`Api\DeviceApiController`).
  *
  * These reuse the capability-matrix building blocks ([AgentInfo], [DeviceInfo],
  * [Capabilities], [CommandEnvelope], [CommandResult]) so there is a single source of
@@ -120,7 +120,7 @@ data class AgentCheckInResponse(
     }
 }
 
-/** Generic acknowledgement payload returned by `api/device/*` status/telemetry POST endpoints. */
+/** Generic acknowledgement payload returned by `api/device/...` status/telemetry POST endpoints. */
 @Serializable
 data class DeviceApiAckResponse(
     val ok: Boolean = true,
