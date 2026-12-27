@@ -145,25 +145,25 @@ export default function App() {
   const [tab, setTab] = useState<'preview' | 'api' | 'modules'>('preview');
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-[#05070B] text-[#F1F6FC]">
       <div className="mx-auto max-w-5xl px-6 py-8 space-y-8">
-        <header className="border-b border-slate-800 pb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <header className="border-b border-[#1D2A3F] pb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-emerald-400">
-              agent-android/
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-cyan-400">
+              agent-android · com.mdm.agent
             </p>
-            <h1 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-              MDMesh — App Android Kotlin
+            <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Exclusive <span className="eu-gradient-text">Unlock</span> — Material 3 Compose
             </h1>
           </div>
 
-          <div className="inline-flex rounded-lg border border-slate-800 bg-slate-900 p-1 self-start sm:self-auto">
+          <div className="inline-flex rounded-xl border border-[#1D2A3F] bg-[#0D131D] p-1 self-start sm:self-auto">
             <button
               type="button"
               onClick={() => setTab('preview')}
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition ${
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                 tab === 'preview'
-                  ? 'bg-emerald-500/20 text-emerald-200'
+                  ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-400/30'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -173,9 +173,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setTab('api')}
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition ${
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                 tab === 'api'
-                  ? 'bg-emerald-500/20 text-emerald-200'
+                  ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-400/30'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -185,9 +185,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setTab('modules')}
-              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition ${
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                 tab === 'modules'
-                  ? 'bg-emerald-500/20 text-emerald-200'
+                  ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-400/30'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >

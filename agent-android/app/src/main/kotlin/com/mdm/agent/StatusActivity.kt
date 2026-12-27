@@ -5,23 +5,24 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
+import androidx.core.view.WindowCompat
 import com.mdm.agent.service.CheckInService
 import com.mdm.agent.ui.DialogSlot
 import com.mdm.agent.ui.MdmDialog
-import com.mdm.agent.ui.StatusScreen
+import com.mdm.agent.ui.StatusComposeScreen
 import com.mdm.agent.core.action.NotificationPermissionAccess
 import com.mdm.agent.kiosk.LockTask
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -29,8 +30,7 @@ import javax.inject.Inject
  * doesn't open it while a kiosk is active, and it closes itself when a kiosk is active anyway.
  *
  * Shows the real managed state — Device-Owner status, server-issued device id, kiosk state,
- * and the server URL — so a person looking at the device can see it's managed by MDMesh.
- * The state lives in [StatusViewModel] (one [com.mdm.agent.ui.StatusUiState]); [StatusScreen] draws it.
+ * and the server URL — rendered in Material Design 3 obsidian dark mode via Jetpack Compose.
  */
 @AndroidEntryPoint
 class StatusActivity : ComponentActivity() {
@@ -53,19 +53,24 @@ class StatusActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (closedOverKiosk()) return
-        setContentView(R.layout.activity_status)
-        val screen = StatusScreen(
-            this,
-            onReturn = ::confirmReturnToKiosk,
-            onCopy = model::copy,
-            onManualEnroll = ::startManualEnrollment,
-            onManualInputChanged = model::clearManualEnrollError,
-        )
-        screen.render(model.state.value)
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                model.state.collect(screen::render)
-            }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = Color.TRANSPARENT
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = Color.TRANSPARENT
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+        setContent {
+            val state by model.state.collectAsState()
+            StatusComposeScreen(
+                state = state,
+                onReturn = ::confirmReturnToKiosk,
+                onCopy = model::copy,
+                onManualEnroll = ::startManualEnrollment,
+                onManualInputChanged = model::clearManualEnrollError,
+            )
         }
         // Grant our own POST_NOTIFICATIONS as Device Owner BEFORE starting the foreground
         // service, so the "MDMesh active" notification is visible on Android 13+.
